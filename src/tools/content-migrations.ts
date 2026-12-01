@@ -3,6 +3,71 @@ import type { CanvasClient } from '../canvas'
 import type { ToolDefinition } from './types'
 import { type CanvasId, canvasIdInput } from '../canvas/id'
 
+// Canvas's selective-data endpoint returns property strings like
+// "copy[all_assignments]" (whole type) or "copy[assignments][id_i1a2b3]"
+// (a single item) — see get_migration_selective_data. Only this fixed
+// bracket-key shape is accepted; anything else is rejected before it can
+// reach JSON.stringify as an object key.
+const COPY_PROPERTY_PATTERN = /^copy((?:\[[A-Za-z0-9_]+\])+)$/
+const UNSAFE_COPY_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype'])
+const MAX_COPY_SEGMENTS = 2
+
+function parseCopySegments(property: string): string[] {
+  const match = COPY_PROPERTY_PATTERN.exec(property)
+  if (!match) {
+    throw new Error(
+      `Invalid copy selection "${property}" — expected a property string from get_migration_selective_data, such as "copy[all_assignments]" or "copy[assignments][id_i1a2b3]".`,
+    )
+  }
+  const segments = [...match[1]!.matchAll(/\[([A-Za-z0-9_]+)\]/g)].map((m) => m[1]!)
+  if (segments.length > MAX_COPY_SEGMENTS) {
+    throw new Error(`Invalid copy selection "${property}" — nesting is too deep.`)
+  }
+  for (const segment of segments) {
+    if (UNSAFE_COPY_SEGMENTS.has(segment)) {
+      throw new Error(`Invalid copy selection "${property}" — "${segment}" is not an allowed key.`)
+    }
+  }
+  return segments
+}
+
+/**
+ * Builds the nested `copy` hash Canvas expects from the flat property
+ * strings a caller passes back. Rejects a property that collides with
+ * one already placed at the same path — e.g. selecting a whole type and
+ * also a single item nested under the same key.
+ */
+function buildCopySelection(properties: string[]): Record<string, unknown> {
+  const root: Record<string, unknown> = {}
+  for (const property of properties) {
+    const segments = parseCopySegments(property)
+    let node = root
+    for (const [i, segment] of segments.entries()) {
+      const isLast = i === segments.length - 1
+      const existing = node[segment]
+      if (isLast) {
+        if (existing !== undefined && typeof existing === 'object') {
+          throw new Error(
+            `Conflicting copy selections: "${property}" collides with a more specific selection already given for "${segment}".`,
+          )
+        }
+        node[segment] = '1'
+      } else {
+        if (existing !== undefined && typeof existing !== 'object') {
+          throw new Error(
+            `Conflicting copy selections: "${property}" collides with a whole-type selection already given for "${segment}".`,
+          )
+        }
+        if (existing === undefined) {
+          node[segment] = {}
+        }
+        node = node[segment] as Record<string, unknown>
+      }
+    }
+  }
+  return root
+}
+
 export function contentMigrationsTools(canvas: CanvasClient): ToolDefinition[] {
   return [
     {
@@ -138,6 +203,31 @@ export function contentMigrationsTools(canvas: CanvasClient): ToolDefinition[] {
           date_shift_options: params.date_shift_options as Record<string, unknown> | undefined,
           selective_import: params.selective_import as boolean | undefined,
         }),
+    },
+    {
+      name: 'update_content_migration',
+      title: 'Update Content Migration',
+      description:
+        'Send the selective-import choice for a migration stuck in "waiting_for_select" so it can continue. Pass the property strings exactly as returned by get_migration_selective_data — a whole-type string like "copy[all_assignments]" to import every item of that type, or an individual-item string like "copy[assignments][id_i1a2b3]" to import just that one. Only the copy selection can be set here; migration_type and other create-time settings cannot be changed. Returns the migration object with its new workflow_state and progress_url. Requires instructor/TA permission to manage content migrations in the course.',
+      inputSchema: {
+        course_id: canvasIdInput().describe('The Canvas course ID'),
+        migration_id: canvasIdInput().describe('The content migration ID'),
+        copy: z
+          .array(z.string().min(1))
+          .min(1)
+          .describe(
+            'Property strings selecting what to import, exactly as returned by get_migration_selective_data (e.g. "copy[all_assignments]" or "copy[assignments][id_i1a2b3]").',
+          ),
+      },
+      annotations: { destructiveHint: true, openWorldHint: true },
+      handler: async (params) => {
+        const copy = buildCopySelection(params.copy as string[])
+        return canvas.contentMigrations.update(
+          params.course_id as CanvasId,
+          params.migration_id as CanvasId,
+          { copy },
+        )
+      },
     },
   ]
 }
