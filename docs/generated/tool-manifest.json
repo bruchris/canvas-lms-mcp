@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2",
   "packageName": "canvas-lms-mcp",
-  "toolCount": 187,
+  "toolCount": 188,
   "tools": [
     {
       "name": "health_check",
@@ -2460,6 +2460,21 @@
       "title": "Create Content Migration",
       "domain": "content_migrations",
       "description": "Start a content migration (course copy, Common Cartridge import, zip import, QTI conversion, or Moodle conversion). Migrations are asynchronous — this tool returns immediately with a migration ID and progress_url. Poll get_content_migration or progress_url to track completion.",
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": true
+      },
+      "access": "write",
+      "primaryAudience": "educator",
+      "relatedWorkflows": [],
+      "structuredOutput": false,
+      "toolset": "course_ops"
+    },
+    {
+      "name": "update_content_migration",
+      "title": "Update Content Migration",
+      "domain": "content_migrations",
+      "description": "Send the selective-import choice for a migration stuck in \"waiting_for_select\" so it can continue. Pass the property strings exactly as returned by get_migration_selective_data — a whole-type string like \"copy[all_assignments]\" to import every item of that type, or an individual-item string like \"copy[assignments][id_i1a2b3]\" to import just that one. Only the copy selection can be set here; migration_type and other create-time settings cannot be changed. Returns the migration object with its new workflow_state and progress_url. Requires instructor/TA permission to manage content migrations in the course.",
       "annotations": {
         "destructiveHint": true,
         "openWorldHint": true

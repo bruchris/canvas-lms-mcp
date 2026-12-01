@@ -228,7 +228,7 @@ describe('getAllTools', () => {
     expect(Array.isArray(tools)).toBe(true)
   })
 
-  it('returns all 185 default tools across all domains (187 with assignmentSubmission)', () => {
+  it('returns all 186 default tools across all domains (188 with assignmentSubmission)', () => {
     const tools = getAllTools(buildFullMockCanvas())
     const names = tools.map((t) => t.name)
 
@@ -446,14 +446,14 @@ describe('getAllTools', () => {
     expect(names).toContain('list_appointment_group_groups')
     expect(names).toContain('next_appointment')
 
-    expect(tools).toHaveLength(185)
+    expect(tools).toHaveLength(186)
   })
 
-  it('returns 187 tools when assignmentSubmission feature flag is enabled', () => {
+  it('returns 188 tools when assignmentSubmission feature flag is enabled', () => {
     const tools = getAllTools(buildFullMockCanvas(), undefined, undefined, {
       assignmentSubmission: true,
     })
-    expect(tools).toHaveLength(187)
+    expect(tools).toHaveLength(188)
     expect(tools.map((t) => t.name)).toContain('submit_assignment')
     expect(tools.map((t) => t.name)).toContain('upload_submission_file')
   })
@@ -516,6 +516,7 @@ describe('getAllTools', () => {
       'delete_new_quiz_item',
       'create_content_export',
       'create_content_migration',
+      'update_content_migration',
       'create_grading_standard',
       'apply_grading_standard_to_course',
       'set_student_quiz_accommodation',
@@ -608,6 +609,7 @@ describe('getAllTools', () => {
       'delete_new_quiz_item',
       'create_content_export',
       'create_content_migration',
+      'update_content_migration',
       'create_grading_standard',
       'apply_grading_standard_to_course',
       'set_student_quiz_accommodation',

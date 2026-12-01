@@ -167,6 +167,30 @@ describe('ContentMigrationsModule', () => {
     })
   })
 
+  describe('update', () => {
+    it('PUTs a JSON body with the copy selection', async () => {
+      const updated = { ...mockMigration, workflow_state: 'running' as const }
+      vi.mocked(client.request).mockResolvedValueOnce(updated)
+      const params = { copy: { all_assignments: '1' } }
+      const result = await mod.update(COURSE_ID, MIGRATION_ID, params)
+      expect(client.request).toHaveBeenCalledWith('/api/v1/courses/99/content_migrations/10', {
+        method: 'PUT',
+        body: JSON.stringify(params),
+      })
+      expect(result).toEqual(updated)
+    })
+
+    it('passes a nested copy selection through unchanged', async () => {
+      vi.mocked(client.request).mockResolvedValueOnce(mockMigration)
+      const params = { copy: { assignments: { id_i1a2b3: '1' } } }
+      await mod.update(COURSE_ID, MIGRATION_ID, params)
+      expect(client.request).toHaveBeenCalledWith('/api/v1/courses/99/content_migrations/10', {
+        method: 'PUT',
+        body: JSON.stringify(params),
+      })
+    })
+  })
+
   describe('error propagation', () => {
     it('lets a CanvasApiError from a request-based method propagate unchanged', async () => {
       const err = new CanvasApiError(
@@ -182,6 +206,18 @@ describe('ContentMigrationsModule', () => {
       const err = new CanvasApiError('Forbidden', 403, '/api/v1/courses/99/content_migrations')
       vi.mocked(client.paginate).mockRejectedValueOnce(err)
       await expect(mod.list(COURSE_ID)).rejects.toBe(err)
+    })
+
+    it('lets a CanvasApiError from update propagate unchanged', async () => {
+      const err = new CanvasApiError(
+        'Unprocessable Entity',
+        422,
+        '/api/v1/courses/99/content_migrations/10',
+      )
+      vi.mocked(client.request).mockRejectedValueOnce(err)
+      await expect(
+        mod.update(COURSE_ID, MIGRATION_ID, { copy: { all_assignments: '1' } }),
+      ).rejects.toBe(err)
     })
   })
 })

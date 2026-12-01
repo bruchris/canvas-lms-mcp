@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { z } from 'zod'
 import type { CanvasClient } from '../../src/canvas'
+import { CanvasApiError } from '../../src/canvas/client'
 import { contentMigrationsTools } from '../../src/tools/content-migrations'
 import type {
   CanvasContentMigration,
@@ -62,6 +63,12 @@ const mockIssues: CanvasMigrationIssue[] = [
   },
 ]
 
+const mockMigrationQueuedAfterSelect: CanvasContentMigration = {
+  ...mockMigrationCreated,
+  workflow_state: 'queued',
+  progress_url: 'https://canvas.example.com/api/v1/progress/42',
+}
+
 function buildMockCanvas(): CanvasClient {
   return {
     contentMigrations: {
@@ -72,13 +79,14 @@ function buildMockCanvas(): CanvasClient {
       getAssetIdMapping: vi.fn().mockResolvedValue({ old_123: 456 }),
       listMigrationIssues: vi.fn().mockResolvedValue(mockIssues),
       create: vi.fn().mockResolvedValue(mockMigrationCreated),
+      update: vi.fn().mockResolvedValue(mockMigrationQueuedAfterSelect),
     },
   } as unknown as CanvasClient
 }
 
 describe('contentMigrationsTools', () => {
-  it('returns 7 tool definitions', () => {
-    expect(contentMigrationsTools(buildMockCanvas())).toHaveLength(7)
+  it('returns 8 tool definitions', () => {
+    expect(contentMigrationsTools(buildMockCanvas())).toHaveLength(8)
   })
 
   it('exports tools with correct names', () => {
@@ -91,20 +99,24 @@ describe('contentMigrationsTools', () => {
       'get_migration_asset_id_mapping',
       'list_migration_issues',
       'create_content_migration',
+      'update_content_migration',
     ])
   })
 
   describe('annotations', () => {
-    it('create_content_migration has destructiveHint + openWorldHint', () => {
-      const tool = contentMigrationsTools(buildMockCanvas()).find(
-        (t) => t.name === 'create_content_migration',
-      )!
-      expect(tool.annotations).toEqual({ destructiveHint: true, openWorldHint: true })
+    it('create_content_migration and update_content_migration have destructiveHint + openWorldHint', () => {
+      const tools = contentMigrationsTools(buildMockCanvas()).filter((t) =>
+        ['create_content_migration', 'update_content_migration'].includes(t.name),
+      )
+      expect(tools).toHaveLength(2)
+      for (const tool of tools) {
+        expect(tool.annotations).toEqual({ destructiveHint: true, openWorldHint: true })
+      }
     })
 
     it('read tools have readOnlyHint + openWorldHint', () => {
       const readTools = contentMigrationsTools(buildMockCanvas()).filter(
-        (t) => t.name !== 'create_content_migration',
+        (t) => !['create_content_migration', 'update_content_migration'].includes(t.name),
       )
       for (const tool of readTools) {
         expect(tool.annotations).toEqual({ readOnlyHint: true, openWorldHint: true })
@@ -251,6 +263,156 @@ describe('contentMigrationsTools', () => {
         )!.inputSchema,
       )
       expect(schema.safeParse({ course_id: 1, migration_type: 'unknown_type' }).success).toBe(false)
+    })
+  })
+
+  describe('update_content_migration', () => {
+    function getTool(canvas: CanvasClient) {
+      return contentMigrationsTools(canvas).find((t) => t.name === 'update_content_migration')!
+    }
+
+    it('builds a whole-type copy selection and delegates to canvas.contentMigrations.update', async () => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      const result = (await tool.handler({
+        course_id: '99',
+        migration_id: '10',
+        copy: ['copy[all_assignments]', 'copy[all_quizzes]'],
+      })) as CanvasContentMigration
+      expect(canvas.contentMigrations.update).toHaveBeenCalledWith('99', '10', {
+        copy: { all_assignments: '1', all_quizzes: '1' },
+      })
+      // IDs pass through untouched, and the migration object comes back as-is
+      expect(result).toEqual(mockMigrationQueuedAfterSelect)
+      expect(result.workflow_state).toBe('queued')
+    })
+
+    it('builds an individual-item copy selection, nesting items under their type', async () => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      await tool.handler({
+        course_id: '99',
+        migration_id: '10',
+        copy: ['copy[assignments][id_i1a2b3]', 'copy[assignments][id_i9z8y7]'],
+      })
+      expect(canvas.contentMigrations.update).toHaveBeenCalledWith('99', '10', {
+        copy: { assignments: { id_i1a2b3: '1', id_i9z8y7: '1' } },
+      })
+    })
+
+    it('mixes whole-type and individual-item selections across different keys', async () => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      await tool.handler({
+        course_id: '99',
+        migration_id: '10',
+        copy: ['copy[all_syllabus_body]', 'copy[context_modules][id_i5a2a1]'],
+      })
+      expect(canvas.contentMigrations.update).toHaveBeenCalledWith('99', '10', {
+        copy: {
+          all_syllabus_body: '1',
+          context_modules: { id_i5a2a1: '1' },
+        },
+      })
+    })
+
+    it('surfaces the migration object Canvas returns, including a new progress_url', async () => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      const result = (await tool.handler({
+        course_id: '99',
+        migration_id: '10',
+        copy: ['copy[all_assignments]'],
+      })) as CanvasContentMigration
+      expect(result.progress_url).toBe('https://canvas.example.com/api/v1/progress/42')
+    })
+
+    it('propagates a CanvasApiError from canvas.contentMigrations.update', async () => {
+      const canvas = buildMockCanvas()
+      const err = new CanvasApiError(
+        'waiting_for_select migration not found',
+        404,
+        '/api/v1/courses/99/content_migrations/10',
+      )
+      ;(canvas.contentMigrations.update as ReturnType<typeof vi.fn>).mockRejectedValueOnce(err)
+      const tool = getTool(canvas)
+      await expect(
+        tool.handler({ course_id: '99', migration_id: '10', copy: ['copy[all_assignments]'] }),
+      ).rejects.toBe(err)
+    })
+
+    it('rejects an empty copy array before calling Canvas', () => {
+      const schema = z.object(getTool(buildMockCanvas()).inputSchema)
+      expect(schema.safeParse({ course_id: 1, migration_id: 10, copy: [] }).success).toBe(false)
+    })
+
+    it.each([
+      'copy[__proto__]',
+      'copy[constructor]',
+      'copy[prototype]',
+      'copy[assignments][__proto__]',
+      'copy[assignments][constructor]',
+    ])('rejects the unsafe key in "%s" without calling Canvas', async (unsafeProperty) => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      await expect(
+        tool.handler({ course_id: '99', migration_id: '10', copy: [unsafeProperty] }),
+      ).rejects.toThrow(/not an allowed key/)
+      expect(canvas.contentMigrations.update).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      'not_copy[all_assignments]',
+      'copy',
+      'copy[]',
+      'copy[all assignments]',
+      'copy[all.assignments]',
+      'copy[assignments][id_1][extra]',
+    ])('rejects the malformed property "%s" without calling Canvas', async (malformed) => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      await expect(
+        tool.handler({ course_id: '99', migration_id: '10', copy: [malformed] }),
+      ).rejects.toThrow()
+      expect(canvas.contentMigrations.update).not.toHaveBeenCalled()
+    })
+
+    it('rejects a leaf selection colliding with a nested selection at the same key', async () => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      await expect(
+        tool.handler({
+          course_id: '99',
+          migration_id: '10',
+          copy: ['copy[assignments]', 'copy[assignments][id_i1a2b3]'],
+        }),
+      ).rejects.toThrow(/Conflicting copy selections/)
+      expect(canvas.contentMigrations.update).not.toHaveBeenCalled()
+    })
+
+    it('rejects a nested selection colliding with an already-given leaf selection at the same key', async () => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      await expect(
+        tool.handler({
+          course_id: '99',
+          migration_id: '10',
+          copy: ['copy[assignments][id_i1a2b3]', 'copy[assignments]'],
+        }),
+      ).rejects.toThrow(/Conflicting copy selections/)
+      expect(canvas.contentMigrations.update).not.toHaveBeenCalled()
+    })
+
+    it('has no user-bearing fields to pseudonymize — the response is the same migration shape as create_content_migration', async () => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      const result = (await tool.handler({
+        course_id: '99',
+        migration_id: '10',
+        copy: ['copy[all_assignments]'],
+      })) as CanvasContentMigration
+      const serialized = JSON.stringify(result)
+      expect(serialized).not.toMatch(/"name"|"sortable_name"|"short_name"|"login_id"|"avatar_url"/)
     })
   })
 })

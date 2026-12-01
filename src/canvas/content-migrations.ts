@@ -67,4 +67,24 @@ export class ContentMigrationsModule {
       },
     )
   }
+
+  /**
+   * Continues a migration stuck in `waiting_for_select` by sending the
+   * selective-import choice. `copy` is the nested hash Canvas expects
+   * (e.g. `{ all_assignments: '1' }` or `{ assignments: { id_i1a2b3: '1' } }`),
+   * built by the tool layer from the `property` strings `getSelectiveData` returns.
+   */
+  async update(
+    courseId: CanvasId,
+    migrationId: CanvasId,
+    params: { copy: Record<string, unknown> },
+  ): Promise<CanvasContentMigration> {
+    return this.client.request<CanvasContentMigration>(
+      `/api/v1/courses/${courseId}/content_migrations/${migrationId}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(params),
+      },
+    )
+  }
 }
