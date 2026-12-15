@@ -1,12 +1,17 @@
 /**
- * Marked-name fixtures for the three student-facing tools in
- * `src/tools/student.ts`: `get_my_submission_feedback`,
+ * Marked-name fixtures for four student-facing tools in
+ * `src/tools/student.ts`: `get_my_submissions`, `get_my_submission_feedback`,
  * `get_my_activity_stream` and `list_my_planner_items`.
  *
- * These are the payloads where a name arrives with NO identifier beside it,
- * and the pseudonymizer's answer is to withhold rather than to label — so the
- * fixtures below are the ones that prove a withheld name is still not a real
- * name.
+ * Some of these payloads carry names with no identifier beside them. The
+ * sweep checks that those names are withheld.
+ *
+ * ### `get_my_submissions`
+ *
+ * `GET /courses/:id/students/submissions?student_ids[]=self` with
+ * `include[]=submission_comments` → `submission_comment_json`. The peer
+ * reviewer's `author_id` differs from both `user_id` and `grader_id`, so
+ * the tool masks both `author_name` and `author.display_name`.
  *
  * ### `get_my_submission_feedback`
  *
@@ -133,6 +138,34 @@ function feedbackSubmission() {
 }
 
 export const studentFixtures: Record<string, MarkedNameFixture> = {
+  get_my_submissions: {
+    args: { course_id: '7', include: ['submission_comments'] },
+    buildCanvas: () =>
+      ({
+        submissions: {
+          listMy: async () => [
+            {
+              id: '9001',
+              assignment_id: '88',
+              user_id: '101',
+              grader_id: '9',
+              submission_comments: [
+                {
+                  id: '5003',
+                  author_id: '102',
+                  author_name: 'REAL_NAME_1',
+                  author: { id: '102', display_name: 'REAL_NAME_2' },
+                  comment: 'Your figure 2 axis labels are swapped.',
+                  created_at: '2026-10-29T08:10:00Z',
+                },
+              ],
+            },
+          ],
+        },
+      }) as unknown as CanvasClient,
+    buildPseudonymizer: buildSweepPseudonymizer,
+  },
+
   get_my_submission_feedback: {
     args: { course_id: '7' },
     buildCanvas: () =>
