@@ -8,7 +8,10 @@ import { type CanvasId, canvasIdInput } from '../canvas/id'
 // (a single item) — see get_migration_selective_data. Only this fixed
 // bracket-key shape is accepted; anything else is rejected before it can
 // reach JSON.stringify as an object key.
-const COPY_PROPERTY_PATTERN = /^copy((?:\[[A-Za-z0-9_]+\])+)$/
+// The first key is a Canvas content type. A nested key is `id_<migration id>`,
+// and for an uploaded package that id comes from the package itself, where "-"
+// and "." are legal — so a nested key may hold anything but a bracket.
+const COPY_PROPERTY_PATTERN = /^copy(\[[A-Za-z0-9_]+\](?:\[[^[\]]+\])*)$/
 const UNSAFE_COPY_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype'])
 const MAX_COPY_SEGMENTS = 2
 
@@ -19,7 +22,7 @@ function parseCopySegments(property: string): string[] {
       `Invalid copy selection "${property}" — expected a property string from get_migration_selective_data, such as "copy[all_assignments]" or "copy[assignments][id_i1a2b3]".`,
     )
   }
-  const segments = [...match[1]!.matchAll(/\[([A-Za-z0-9_]+)\]/g)].map((m) => m[1]!)
+  const segments = [...match[1]!.matchAll(/\[([^[\]]+)\]/g)].map((m) => m[1]!)
   if (segments.length > MAX_COPY_SEGMENTS) {
     throw new Error(`Invalid copy selection "${property}" — nesting is too deep.`)
   }

@@ -300,6 +300,20 @@ describe('contentMigrationsTools', () => {
       })
     })
 
+    // An uploaded package supplies its own item ids, which may hold "-" and ".".
+    it('accepts item ids from an uploaded package', async () => {
+      const canvas = buildMockCanvas()
+      const tool = getTool(canvas)
+      await tool.handler({
+        course_id: '99',
+        migration_id: '10',
+        copy: ['copy[assignments][id_res-0001]', 'copy[wiki_pages][id_page.1]'],
+      })
+      expect(canvas.contentMigrations.update).toHaveBeenCalledWith('99', '10', {
+        copy: { assignments: { 'id_res-0001': '1' }, wiki_pages: { 'id_page.1': '1' } },
+      })
+    })
+
     it('mixes whole-type and individual-item selections across different keys', async () => {
       const canvas = buildMockCanvas()
       const tool = getTool(canvas)
@@ -368,6 +382,8 @@ describe('contentMigrationsTools', () => {
       'copy[all assignments]',
       'copy[all.assignments]',
       'copy[assignments][id_1][extra]',
+      'copy[assignments][id_[x]]',
+      'copy[assignments][]',
     ])('rejects the malformed property "%s" without calling Canvas', async (malformed) => {
       const canvas = buildMockCanvas()
       const tool = getTool(canvas)
