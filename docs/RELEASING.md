@@ -9,6 +9,26 @@ Releases are fully automated via [release-please](https://github.com/googleapis/
 3. **`registry-publish`** — publishes to the MCP Registry at `registry.modelcontextprotocol.io` as `io.github.bruchris/canvas-lms-mcp`.
 4. **`enhance-notes`** — enriches the GitHub release body with AI-written highlights.
 
+## Release PR checks
+
+`main` requires the `ci` check. release-please opens the release PR with the workflow's `GITHUB_TOKEN`, and GitHub parks CI for such a pull request as **awaiting approval**: no job starts, no `ci` check is reported, and the PR stays blocked. A run nobody approves expires after 30 days and shows as failed. See [When `GITHUB_TOKEN` triggers workflow runs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs).
+
+To release:
+
+1. Merge everything that belongs in the release. Each push to `main` rewrites the release PR and parks a new run, so approve only once the queue is empty.
+2. On the release PR, select **Approve workflows to run**. If the run has expired, the next push to `main` creates a fresh one.
+3. Wait for `ci` to pass on the release PR, then merge it.
+
+Do not merge the release PR while `ci` is missing. Branch protection does not include administrators, so an administrator can, but that publishes a commit CI never ran on.
+
+Running CI by hand (`workflow_dispatch`) on the release branch does not help: GitHub [does not count](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks) checks from that event toward a required check.
+
+### Skipping the approval click
+
+Add a repository secret named `RELEASE_PLEASE_TOKEN`. The workflow uses it when it is set and falls back to `GITHUB_TOKEN` when it is not. A release PR opened with that token runs CI like any other pull request.
+
+The token needs the two permissions the workflow grants `GITHUB_TOKEN`: Contents and Pull requests, read and write, on this repository only. Prefer a GitHub App installation token. A personal token from the repository owner carries the owner's ability to merge past branch protection.
+
 ## MCP Registry publish
 
 ### Authentication
@@ -36,7 +56,7 @@ OIDC publish is gated on the registry recognising the GitHub repository. On firs
 
 ### Failure policy
 
-`registry-publish` runs with `continue-on-error: true`. If it fails after `npm-publish` succeeded, the npm package is still live and is the source of truth. Re-run the failed job from the Actions tab; the propagation poll re-checks npm visibility before retrying the registry step.
+`registry-publish` runs after `npm-publish` and a failure turns the Release run red. If it fails after `npm-publish` succeeded, the npm package is still live and is the source of truth. Re-run the failed job from the Actions tab; the propagation poll re-checks npm visibility before retrying the registry step.
 
 ## Manual publish (dry-run / backfill)
 
