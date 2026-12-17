@@ -1,5 +1,38 @@
 # Changelog
 
+## [2.11.2](https://github.com/bruchris/canvas-lms-mcp/compare/canvas-lms-mcp-v2.11.1...canvas-lms-mcp-v2.11.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **client:** drop an /api/v1 suffix from the Canvas base URL (gh-511 follow-up) ([9e90c22](https://github.com/bruchris/canvas-lms-mcp/commit/9e90c224ef2224a4a11817f52401e8545681564c))
+* **client:** land gh-511 and drop an /api/v1 suffix from saved base URLs ([590b338](https://github.com/bruchris/canvas-lms-mcp/commit/590b338d1a12aec74f06e4883853bc7ffa3d97d7))
+* **deps:** bump qs override floor to ^6.16.1 (GHSA-6pq8-jhm2-2vcw) ([#504](https://github.com/bruchris/canvas-lms-mcp/issues/504)) ([830c8fd](https://github.com/bruchris/canvas-lms-mcp/commit/830c8fdc6d26f1ea322c92a303f4d8c429bd7402))
+* **deps:** resolve remaining pnpm audit advisories (gh-509) ([#514](https://github.com/bruchris/canvas-lms-mcp/issues/514)) ([9d2d5ff](https://github.com/bruchris/canvas-lms-mcp/commit/9d2d5ff7396ef88b17e64543a2502218b5fbbf39))
+* **docs:** add missing tools to README inventory table and guard membership ([#502](https://github.com/bruchris/canvas-lms-mcp/issues/502)) ([7c3c3b2](https://github.com/bruchris/canvas-lms-mcp/commit/7c3c3b2f36d7172c1631346ed6123cadb159c208))
+* **init:** save Canvas base URL without /api/v1 ([deec682](https://github.com/bruchris/canvas-lms-mcp/commit/deec682a3f0c4468dd6b1be5dd700583558c937c))
+* **modules:** keep items with no published field in published-only course structure (gh-520) ([#525](https://github.com/bruchris/canvas-lms-mcp/issues/525)) ([46f383c](https://github.com/bruchris/canvas-lms-mcp/commit/46f383c52fcd7b2866959994e7ea141816ff1cab))
+* **new-quizzes:** item title is silently dropped on true-false, essay, matching and numeric ([#505](https://github.com/bruchris/canvas-lms-mcp/issues/505)) ([e72b37c](https://github.com/bruchris/canvas-lms-mcp/commit/e72b37c47e8731a92b57bf6606160d8757a11c29))
+* **pseudonym:** close name leaks in get_user, outcomes and appointment groups; add per-tool fixture sweep ([#507](https://github.com/bruchris/canvas-lms-mcp/issues/507)) ([2e0b78c](https://github.com/bruchris/canvas-lms-mcp/commit/2e0b78c7c1aa3aecdae235ac172c4631deca4764))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump the dev-dependencies group across 1 directory with 8 updates ([#523](https://github.com/bruchris/canvas-lms-mcp/issues/523)) ([a4f6960](https://github.com/bruchris/canvas-lms-mcp/commit/a4f6960a0d8ef0a73e17ee4638d616af0add3bb5))
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 ([#519](https://github.com/bruchris/canvas-lms-mcp/issues/519)) ([c547015](https://github.com/bruchris/canvas-lms-mcp/commit/c5470158506ad6538ea4d24f79c029e2aed215b5))
+* **docs:** remove outreach drafts from the repo ([#527](https://github.com/bruchris/canvas-lms-mcp/issues/527)) ([0a40b44](https://github.com/bruchris/canvas-lms-mcp/commit/0a40b447b9c5438966046588e1a301a90eb169d6))
+
+
+### Documentation
+
+* **readme:** credit crslade for the init base URL fix (gh-511) ([7437c77](https://github.com/bruchris/canvas-lms-mcp/commit/7437c771e75febe2664a00f20ada773a83c82a1a))
+
+
+### CI/CD
+
+* **release:** open release PRs with a GitHub App token and document the release path (gh-503) ([#526](https://github.com/bruchris/canvas-lms-mcp/issues/526)) ([880f901](https://github.com/bruchris/canvas-lms-mcp/commit/880f90171eb3dea6b8e229dbc46317e782b931e5))
+* **sla:** stop bot activity from hiding SLA breaches (gh-508) ([#528](https://github.com/bruchris/canvas-lms-mcp/issues/528)) ([f2111ef](https://github.com/bruchris/canvas-lms-mcp/commit/f2111ef9956d4f09000ea12995239a1df1427ad3))
+
 ## [2.11.1](https://github.com/bruchris/canvas-lms-mcp/compare/canvas-lms-mcp-v2.11.0...canvas-lms-mcp-v2.11.1) (2026-10-27)
 
 
