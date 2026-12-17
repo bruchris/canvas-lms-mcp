@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.1](https://github.com/bruchris/canvas-lms-mcp/compare/canvas-lms-mcp-v2.12.0...canvas-lms-mcp-v2.12.1) (2026-12-17)
+
+
+### CI/CD
+
+* **audit:** close the tracking issue after a clean audit ([#530](https://github.com/bruchris/canvas-lms-mcp/issues/530)) ([a35adf8](https://github.com/bruchris/canvas-lms-mcp/commit/a35adf82501305ac878d9ab78085103bb800f307))
+
 ## [2.12.0](https://github.com/bruchris/canvas-lms-mcp/compare/canvas-lms-mcp-v2.11.2...canvas-lms-mcp-v2.12.0) (2026-12-17)
 
 
