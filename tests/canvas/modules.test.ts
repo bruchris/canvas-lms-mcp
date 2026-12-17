@@ -259,6 +259,41 @@ describe('ModulesModule', () => {
     expect(result.summary.total_items).toBe(1)
   })
 
+  // gh-520: Canvas omits `published` for callers who cannot see unpublished content.
+  it('getCourseStructure keeps items that carry no published field when includePublishedOnly is true', async () => {
+    vi.spyOn(client, 'paginate').mockResolvedValueOnce([
+      {
+        id: 1,
+        name: 'Week 1',
+        position: 1,
+        items_count: 2,
+        state: 'unlocked',
+        unlock_at: null,
+        items: [
+          { id: 10, module_id: 1, title: 'HW1', position: 1, type: 'Assignment' },
+          { id: 11, module_id: 1, title: 'Slides', position: 2, type: 'File' },
+        ],
+      },
+    ])
+    const result = await modules.getCourseStructure(100, { includePublishedOnly: true })
+    expect(result.modules[0].items).toHaveLength(2)
+    expect(result.summary).toMatchObject({
+      total_items: 2,
+      items_by_type: { Assignment: 1, File: 1 },
+    })
+  })
+
+  it('getCourseStructure reports a module as unpublished only when Canvas says so', async () => {
+    const mod = { name: 'M', position: 1, items_count: 0, unlock_at: null, items: [] }
+    vi.spyOn(client, 'paginate').mockResolvedValueOnce([
+      { ...mod, id: 1 },
+      { ...mod, id: 2, published: false },
+      { ...mod, id: 3, published: true },
+    ])
+    const result = await modules.getCourseStructure(100)
+    expect(result.modules.map((m) => m.state)).toEqual(['active', 'unpublished', 'active'])
+  })
+
   it('getCourseStructure passes content_details include when requested', async () => {
     vi.spyOn(client, 'paginate').mockResolvedValueOnce([])
     await modules.getCourseStructure(100, { includeContentDetails: true })
