@@ -123,6 +123,35 @@ describe('CanvasHttpClient', () => {
       )
     })
 
+    // gh-511: configs written by `init` before the fix carry the suffix.
+    it.each([
+      'https://canvas.example.com/api/v1',
+      'https://canvas.example.com/api/v1/',
+      'https://canvas.example.com/API/V1',
+    ])('drops an /api/v1 suffix from baseUrl (%s)', async (baseUrl) => {
+      const suffixClient = new CanvasHttpClient({ token: 'test-token', baseUrl })
+      expect(suffixClient.baseUrl).toBe('https://canvas.example.com')
+
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({}), { status: 200 }),
+      )
+
+      await suffixClient.request('/api/quiz/v1/courses/1/quizzes')
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://canvas.example.com/api/quiz/v1/courses/1/quizzes',
+        expect.anything(),
+      )
+    })
+
+    it('keeps a path prefix that is not an API version', () => {
+      const prefixed = new CanvasHttpClient({
+        token: 'test-token',
+        baseUrl: 'https://host.example.com/canvas/api/v1',
+      })
+      expect(prefixed.baseUrl).toBe('https://host.example.com/canvas')
+    })
+
     it('throws CanvasApiError on 403', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(
         new Response(JSON.stringify({ errors: [{ message: 'Forbidden' }] }), {
