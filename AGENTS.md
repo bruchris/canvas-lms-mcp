@@ -174,3 +174,4 @@ const courses = await canvas.courses.list()
 - **Tests use mocked responses** — Never hit a real Canvas instance in tests.
 - **Pure fetch** — The Canvas client uses native `fetch`. No HTTP client libraries.
 - **Node >=22** — Required for native fetch and modern JS features.
+- **No marketing or outreach content** — Drafts for posts, announcements and community outreach live outside this repo. Do not commit them here.
