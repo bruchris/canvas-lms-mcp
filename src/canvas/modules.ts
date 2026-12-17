@@ -249,8 +249,10 @@ export class ModulesModule {
         anyTruncated = true
       }
 
+      // Canvas sends `published` only to callers who may see unpublished content.
+      // A student gets no such field, so only an explicit `false` means unpublished.
       const visibleItems = opts.includePublishedOnly
-        ? (items ?? []).filter((item) => item.published)
+        ? (items ?? []).filter((item) => item.published !== false)
         : (items ?? [])
       for (const item of visibleItems) {
         itemsByType[item.type] = (itemsByType[item.type] ?? 0) + 1
@@ -261,7 +263,7 @@ export class ModulesModule {
         id: mod.id,
         name: mod.name,
         position: mod.position,
-        state: mod.state ?? (mod.published ? 'active' : 'unpublished'),
+        state: mod.state ?? (mod.published === false ? 'unpublished' : 'active'),
         unlock_at: mod.unlock_at,
         items: truncated
           ? null
