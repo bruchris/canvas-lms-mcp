@@ -324,6 +324,66 @@ describe('classifyItem', () => {
 })
 
 describe('collectActivity', () => {
+  it('keeps an inactivity breach after bot comments and timeline events update the item', () => {
+    const item = outside({ created_at: ago(100), updated_at: ago(1) })
+    const activity = collectActivity(item, {
+      comments: [
+        { user: { login: 'bruchris' }, created_at: ago(80) },
+        { user: { login: 'automation', type: 'Bot' }, created_at: ago(2) },
+      ],
+      timeline: [
+        {
+          actor: { login: 'GitHub-Actions[BOT]' },
+          event: 'cross-referenced',
+          created_at: ago(1),
+        },
+      ],
+    })
+    expect(activity.lastActivity).toBe(now - 80 * hour)
+    expect(classifyItem(item, activity, now).rules).toEqual(['No activity for 72h'])
+  })
+
+  it('ignores bot reviews and commit activity', () => {
+    const activity = collectActivity(outside({ created_at: ago(100), pull_request: {} }), {
+      reviews: [{ user: { login: 'reviewer[bot]' }, submitted_at: ago(1) }],
+      commits: [
+        {
+          author: { login: 'automation', type: 'Bot' },
+          commit: { author: { date: ago(2) } },
+        },
+        {
+          author: { login: 'contributor' },
+          committer: { login: 'automation[bot]' },
+          commit: { author: { date: ago(80) }, committer: { date: ago(3) } },
+        },
+      ],
+    })
+    expect(activity.lastActivity).toBe(now - 80 * hour)
+    expect(activity.lastAuthorActivity).toBe(now - 80 * hour)
+  })
+
+  it('counts maintainer cross-references from pull requests but not plain issues', () => {
+    const item = outside()
+    const activity = collectActivity(item, {
+      timeline: [
+        {
+          actor: { login: 'bruchris' },
+          event: 'cross-referenced',
+          source: { issue: { pull_request: {} } },
+          created_at: ago(20),
+        },
+        {
+          actor: { login: 'bruchris' },
+          event: 'cross-referenced',
+          source: { issue: {} },
+          created_at: ago(1),
+        },
+      ],
+    })
+    expect(activity.lastMaintainerActivity).toBe(now - 20 * hour)
+    expect(classifyItem(item, activity, now)).toBeNull()
+  })
+
   it('finds latest maintainer/author comments and any-person activity, including edits', () => {
     expect(
       collectActivity(outside(), {

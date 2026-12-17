@@ -66,7 +66,7 @@ Posts a reply to a discussion topic. Supports HTML formatting.
 
 ## Write Operations Reference
 
-The server includes 62 write tools. All require appropriate Canvas permissions. They are grouped below by domain; the grading tools you'll use most often are listed first.
+The server includes 63 write tools. All require appropriate Canvas permissions. They are grouped below by domain; the grading tools you'll use most often are listed first.
 
 ### Grading & Feedback
 
@@ -195,6 +195,7 @@ The server includes 62 write tools. All require appropriate Canvas permissions. 
 |-----------|------|--------------|-------------|
 | Start a content export | `create_content_export` | Starts an asynchronous course export (Common Cartridge / QTI / zip); returns an export ID to poll with `get_content_export` | N/A -- read-only against course content; only generates a downloadable file |
 | Start a content migration | `create_content_migration` | Starts an asynchronous course copy, Common Cartridge import, zip import, QTI conversion, or Moodle conversion into the course | No -- imported content is not automatically removed; delete individual imported items manually |
+| Continue a selective migration | `update_content_migration` | Sends the selective-import choice (whole-type or individual-item) for a migration stuck in `waiting_for_select`, letting it continue | No -- imported content is not automatically removed; delete individual imported items manually |
 
 ### Grading Standards
 

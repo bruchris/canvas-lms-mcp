@@ -37,6 +37,10 @@ function isMaintainer(user, maintainers) {
   return maintainers.some((login) => login.toLowerCase() === user?.login?.toLowerCase())
 }
 
+function isBot(user) {
+  return user?.type === 'Bot' || user?.login?.toLowerCase().endsWith('[bot]')
+}
+
 function isRelease(item) {
   return (
     Boolean(item.pull_request) &&
@@ -54,12 +58,7 @@ function isAlarm(item) {
 }
 
 function isOutside(item, maintainers) {
-  return (
-    !isAlarm(item) &&
-    !isMaintainer(item.user, maintainers) &&
-    item.user?.type !== 'Bot' &&
-    !item.user?.login?.toLowerCase().endsWith('[bot]')
-  )
+  return !isAlarm(item) && !isMaintainer(item.user, maintainers) && !isBot(item.user)
 }
 
 export function readConfig(env = process.env) {
@@ -88,8 +87,9 @@ export function collectActivity(
 ) {
   let lastMaintainerActivity = null
   let lastAuthorActivity = time(item.created_at)
-  let lastActivity = latest(item.created_at, item.updated_at)
+  let lastActivity = time(item.created_at)
   const record = (user, date, countsAsMaintainer = true) => {
+    if (isBot(user)) return
     lastActivity = latest(lastActivity, date)
     if (countsAsMaintainer && isMaintainer(user, maintainers)) {
       lastMaintainerActivity = latest(lastMaintainerActivity, date)
@@ -102,13 +102,21 @@ export function collectActivity(
     record(comment.user, latest(comment.created_at, comment.updated_at))
   for (const review of reviews) record(review.user, review.submitted_at)
   for (const commit of commits) {
-    const date = latest(commit.commit?.author?.date, commit.commit?.committer?.date)
+    const date = latest(
+      isBot(commit.author ?? commit.committer) ? null : commit.commit?.author?.date,
+      isBot(commit.committer ?? commit.author) ? null : commit.commit?.committer?.date,
+    )
     record(commit.author, date)
     record(commit.committer, date)
   }
   for (const event of timeline) {
+    if (isBot(event.actor)) continue
     lastActivity = latest(lastActivity, event.created_at)
-    if (MAINTAINER_EVENTS.has(event.event) && isMaintainer(event.actor, maintainers)) {
+    if (
+      isMaintainer(event.actor, maintainers) &&
+      (MAINTAINER_EVENTS.has(event.event) ||
+        (event.event === 'cross-referenced' && event.source?.issue?.pull_request))
+    ) {
       lastMaintainerActivity = latest(lastMaintainerActivity, event.created_at)
     }
   }
@@ -125,8 +133,7 @@ export function classifyItem(item, activity = {}, now = Date.now(), options = {}
   const lastAuthorActivity = time(activity.lastAuthorActivity) ?? time(item.created_at)
   const lastActivity = latest(
     item.created_at,
-    item.updated_at,
-    activity.lastActivity,
+    activity.lastActivity ?? item.updated_at,
     lastMaintainerActivity,
     lastAuthorActivity,
   )
