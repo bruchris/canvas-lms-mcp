@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Do not merge PRs or force-push.** You push feature branches, open PRs, and commit to your branches. CTO handles PR merging.
 
-**Exception (owner-approved 2026-06-12):** the autonomous `canvas-mcp-issue-worker` routine may squash-merge its **own** `feat/issue-*` and `docs/spec-issue-*` PRs once its multi-agent review gate, the full local validation suite (`pnpm typecheck && pnpm lint && pnpm test && pnpm build`), and the PR's CI checks have all passed. This exception covers only PRs created by that routine. **Never merge release-please PRs** (`chore(main): release …`) — releases stay human-approved.
+**Exception (owner-approved 2026-06-12):** the autonomous `canvas-mcp-issue-worker` routine may squash-merge its **own** `feat/issue-*` and `docs/spec-issue-*` PRs once its multi-agent review gate, the full local validation suite (`pnpm typecheck && pnpm lint && pnpm test && pnpm build`), and the PR's CI checks have all passed. This exception covers only PRs created by that routine.
+
+**Release PRs (owner decision 2026-12-17):** release-please PRs (`chore(main): release …`) are merged without a human step once `ci` has passed on the PR's current head. Never merge one while `ci` is missing or failing. Stop and ask the owner first when it is unclear that the functionality in the release fits the product, or when the release changes behaviour in a breaking way that no user clearly needs and the owner has not accepted. See "Release PR checks" in `docs/RELEASING.md`.
 
 ## Commands
 
