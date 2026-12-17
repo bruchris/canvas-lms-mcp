@@ -69,7 +69,9 @@ export class CanvasHttpClient {
 
   constructor(config: CanvasClientConfig) {
     this.token = config.token
-    this._baseUrl = config.baseUrl.replace(/\/+$/, '')
+    // Every endpoint carries its own `/api/...` prefix, so a base URL saved with
+    // `/api/v1` (the init wizard wrote that until gh-511) can never work. Drop it.
+    this._baseUrl = config.baseUrl.replace(/(?:\/api\/v\d+)?\/*$/i, '')
     this.maxPaginationPages = config.maxPaginationPages ?? DEFAULT_MAX_PAGINATION_PAGES
   }
 
