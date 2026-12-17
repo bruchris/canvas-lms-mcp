@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.12.0](https://github.com/bruchris/canvas-lms-mcp/compare/canvas-lms-mcp-v2.11.2...canvas-lms-mcp-v2.12.0) (2026-12-17)
+
+
+### Features
+
+* **content-migrations:** add update_content_migration to continue selective imports (gh-517) ([#518](https://github.com/bruchris/canvas-lms-mcp/issues/518)) ([e756a4e](https://github.com/bruchris/canvas-lms-mcp/commit/e756a4e72b5d13bb518c3e51c2d9567297f3168c))
+* **student:** expose submission include options on get_my_submissions ([#506](https://github.com/bruchris/canvas-lms-mcp/issues/506)) ([4bd32fb](https://github.com/bruchris/canvas-lms-mcp/commit/4bd32fb13885e776a9dabef39f8e9326e97cd537))
+
+
+### Miscellaneous
+
+* **deps:** bump googleapis/release-please-action from 5.0.0 to 5.0.2 ([#522](https://github.com/bruchris/canvas-lms-mcp/issues/522)) ([46197db](https://github.com/bruchris/canvas-lms-mcp/commit/46197dbe11bbed8521c161bbf17024d1501c9cb5))
+
+
+### Documentation
+
+* **readme:** add Glama backlink badge ([#515](https://github.com/bruchris/canvas-lms-mcp/issues/515)) ([0a94b05](https://github.com/bruchris/canvas-lms-mcp/commit/0a94b055a95fe5574fc3d8ea13dc70ed8bdbaf1b))
+
 ## [2.11.2](https://github.com/bruchris/canvas-lms-mcp/compare/canvas-lms-mcp-v2.11.1...canvas-lms-mcp-v2.11.2) (2026-12-17)
 
 
